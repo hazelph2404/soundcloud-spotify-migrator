@@ -2,6 +2,16 @@
 
 Move a SoundCloud playlist to Spotify, even when the SoundCloud titles are a mess.
 
+## What it looks like
+
+A real run on my `may'20` playlist, from SoundCloud (last updated 5 years ago) to a new Spotify playlist:
+
+| SoundCloud | Hello Kitty Decaf | Spotify |
+|---|---|---|
+| ![may'20 on SoundCloud](docs/soundcloud.png) | ![The migration report](docs/result.png) | ![The new Spotify playlist](docs/spotify.png) |
+
+3 of 4 tracks matched automatically. On SoundCloud the uploader is often a label or a re-upload channel, not the artist (track 1 was uploaded by "Film Noir Sound"), so the matcher reads the artist and title from the track name instead. The 4th track came back as **not found**: the app reports it rather than forcing a wrong match onto the playlist.
+
 ## Why is it called Hello Kitty Decaf?
 
 If you're wondering about the name: I wrote this app drinking water from my Hello Kitty Owala bottle and decaf coffee. It took me 10+ cups of decaf to build P0. So, Hello Kitty Decaf. 🐱☕
