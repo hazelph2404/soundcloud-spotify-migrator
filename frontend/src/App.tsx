@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import './App.css'
 import * as realApi from './api'
-import type { Item, MigrationStatus } from './api'
+import type { Item, Me, MigrationStatus } from './api'
 import * as demoApi from './demo'
 import { DEMO, DEMO_URL } from './demo'
 import Hallway from './hallway/Hallway'
@@ -14,14 +14,25 @@ const api = DEMO ? demoApi : realApi
 
 export default function App() {
   const params = new URLSearchParams(window.location.search)
-  const [connected] = useState(DEMO || params.get('connected') === '1')
+  // undefined = still asking the backend · null = not logged in · object = logged in
+  const [me, setMe] = useState<Me | null | undefined>(undefined)
+  const connected = !!me
   const [url, setUrl] = useState(DEMO ? DEMO_URL : '')
   const [migrationId, setMigrationId] = useState<string | null>(null)
   const [status, setStatus] = useState<MigrationStatus | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [error, setError] = useState<string | null>(params.get('auth_error'))
-  const [entered, setEntered] = useState((connected && !DEMO) || error !== null)
+  // ?connected=1 only skips the hallway intro after the Spotify redirect (UX, not proof of login)
+  const [entered, setEntered] = useState(params.get('connected') === '1' || error !== null)
   const [preloading, setPreloading] = useState(() => !entered && !reducedMotion())
+
+  // Who is logged in? Ask the backend once; the signed cookie is the only proof.
+  useEffect(() => {
+    api
+      .me()
+      .then(setMe)
+      .catch(() => setMe(null))
+  }, [])
 
   useEffect(() => {
     if (!migrationId) return
@@ -87,7 +98,11 @@ export default function App() {
 
       {error && <p className="room__error">{error}</p>}
 
-      {!connected ? (
+      {me === undefined ? (
+        <section className="card">
+          <p className="card__small">checking your Spotify connection…</p>
+        </section>
+      ) : !connected ? (
         <section className="card">
           <p className="card__hand">first, let me in</p>
           <button className="btn btn--big" onClick={realApi.connectSpotify} data-cursor="let me in">
@@ -102,7 +117,9 @@ export default function App() {
           {DEMO ? (
             <p className="card__ok card__ok--demo">demo: a real recorded run, no login needed</p>
           ) : (
-            <p className="card__ok">✓ Spotify connected</p>
+            <p className="card__ok">
+              ✓ Spotify connected{me?.display_name ? ` as ${me.display_name}` : ''}
+            </p>
           )}
           <label className="card__hand" htmlFor="sc-url">
             now, the soundcloud link

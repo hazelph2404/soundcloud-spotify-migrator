@@ -100,6 +100,15 @@ export async function getItems(id: string, bucket?: MatchStatus): Promise<{ item
   return r.json()
 }
 
+export type Me = { display_name: string | null }
+
+export async function me(): Promise<Me | null> {
+  const response = await fetch('/auth/spotify/me', { credentials: 'include' })
+  if (response.status === 401) return null
+  if (!response.ok) throw new Error(`me: ${response.status}`)
+  return response.json()
+}
+
 // spotifyUri = one of the item's candidate URIs, or null for "none of these".
 export async function chooseCandidate(
   migrationId: string,

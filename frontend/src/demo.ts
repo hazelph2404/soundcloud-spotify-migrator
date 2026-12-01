@@ -4,7 +4,7 @@
 //
 // It has the same function shapes as ./api, so the UI can't tell the difference.
 
-import type { Item, MigrationStatus } from './api'
+import type { Item, Me, MigrationStatus } from './api'
 
 export const DEMO =
   import.meta.env.VITE_DEMO === '1' || new URLSearchParams(window.location.search).has('demo')
@@ -72,6 +72,11 @@ export async function getMigration(): Promise<MigrationStatus> {
 
 export async function getItems(): Promise<{ items: Item[] }> {
   return { items: ITEMS }
+}
+
+// No login in demo mode: always "connected" as a pretend listener.
+export async function me(): Promise<Me | null> {
+  return { display_name: 'demo listener' }
 }
 
 function item(
