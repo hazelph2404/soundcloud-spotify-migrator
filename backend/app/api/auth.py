@@ -6,11 +6,12 @@ import secrets
 from datetime import UTC, datetime
 
 import redis.asyncio as aioredis
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.migrations import current_user_id
 from app.config import get_settings
 from app.crypto import encrypt
 from app.db import get_session
@@ -79,3 +80,14 @@ async def callback(
         secure=settings.frontend_origin.startswith("https://"),
     )
     return response
+
+
+@router.get("/me")
+async def me(
+    user_id: str = Depends(current_user_id),
+    db: AsyncSession = Depends(get_session),
+) -> dict:
+    user = await db.get(User, user_id)
+    if user is None:
+        raise HTTPException(401, "not connected to Spotify")
+    return {"display_name": user.spotify_display_name}
