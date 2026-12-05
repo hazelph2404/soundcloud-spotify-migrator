@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import secrets
 from datetime import UTC, datetime
 
@@ -21,7 +22,7 @@ from app.session import COOKIE_NAME, MAX_AGE_SEC, make_session_cookie
 
 settings = get_settings()
 router = APIRouter(prefix="/auth/spotify", tags=["auth"])
-
+logger = logging.getLogger(__name__)
 _redis = aioredis.from_url(settings.redis_url, decode_responses=True)
 _PKCE_TTL = 600  # seconds
 
@@ -54,9 +55,12 @@ async def callback(
         tokens = await exchange_code(code, verifier)
     except ValueError:
         return RedirectResponse(f"{settings.frontend_origin}/?auth_error=exchange_failed")
-
-    async with SpotifyClient(tokens.access_token) as client:
-        profile = await client.me()
+    try:
+        async with SpotifyClient(tokens.access_token) as client:
+            profile = await client.me()
+    except ValueError as e:
+        logger.warning("spotify profile failed: %s", e)
+        return RedirectResponse(f"{settings.frontend_origin}/?auth_error=spotify_profile_failed")
 
     result = await db.execute(select(User).where(User.spotify_user_id == profile["id"]))
     user = result.scalar_one_or_none()
